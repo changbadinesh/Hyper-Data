@@ -1,0 +1,3 @@
+src	dst	weight
+node_a	node_b	0.92
+node_b	node_c	0.77

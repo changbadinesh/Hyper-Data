@@ -1,0 +1,5 @@
+digraph G {
+  main -> load_data;
+  load_data -> parse_kmb;
+  parse_kmb -> render_circuit;
+}

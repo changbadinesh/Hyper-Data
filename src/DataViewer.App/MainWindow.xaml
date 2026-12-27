@@ -1,0 +1,436 @@
+<Window x:Class="DataViewer.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hyper Data — Viewer / Editor / Inspector / Cleaner / Analyser"
+        Icon="Assets/hyperdata.ico"
+        Height="880" Width="1480"
+        FontFamily="Segoe UI"
+        Background="#0B0E14" Foreground="#F1F5F9"
+        AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{x:Static local:MainWindow.SaveCommand}" xmlns:local="clr-namespace:DataViewer.App"/>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{x:Static local:MainWindow.UndoCommand}" xmlns:local="clr-namespace:DataViewer.App"/>
+        <KeyBinding Key="Y" Modifiers="Control" Command="{x:Static local:MainWindow.RedoCommand}" xmlns:local="clr-namespace:DataViewer.App"/>
+        <KeyBinding Key="O" Modifiers="Control" Command="{x:Static local:MainWindow.OpenCommand}" xmlns:local="clr-namespace:DataViewer.App"/>
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static local:MainWindow.SaveCommand}" Executed="CmdSave_Executed" xmlns:local="clr-namespace:DataViewer.App"/>
+        <CommandBinding Command="{x:Static local:MainWindow.UndoCommand}" Executed="CmdUndo_Executed" xmlns:local="clr-namespace:DataViewer.App"/>
+        <CommandBinding Command="{x:Static local:MainWindow.RedoCommand}" Executed="CmdRedo_Executed" xmlns:local="clr-namespace:DataViewer.App"/>
+        <CommandBinding Command="{x:Static local:MainWindow.OpenCommand}" Executed="CmdOpen_Executed" xmlns:local="clr-namespace:DataViewer.App"/>
+    </Window.CommandBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Menu Bar -->
+        <Menu Grid.Row="0" Background="#0F131C" Foreground="#E2E8F0" BorderBrush="#1E2533" BorderThickness="0,0,0,1" Padding="8,3">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Open File..." InputGestureText="Ctrl+O" Click="BtnOpenFile_Click"/>
+                <MenuItem Header="Open _Folder (VectorDB / Lance)..." Click="BtnOpenFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="_Save" InputGestureText="Ctrl+S" Click="BtnSave_Click"/>
+                <MenuItem Header="Save _As..." Click="BtnSaveAs_Click"/>
+                <Separator/>
+                <MenuItem Header="_Export View..." Click="BtnPrepExport_Click"/>
+                <MenuItem Header="Split _Train / Val / Test..." Click="BtnPrepSplit_Click"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Click="MenuExit_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Click="MenuUndo_Click"/>
+                <MenuItem Header="_Redo" InputGestureText="Ctrl+Y" Click="MenuRedo_Click"/>
+                <Separator/>
+                <MenuItem Header="Add _Row" Click="BtnPrepAddRow_Click"/>
+                <MenuItem Header="Delete Selected Row" Click="BtnPrepDelRow_Click"/>
+                <MenuItem Header="Add _Column..." Click="BtnPrepAddCol_Click"/>
+                <MenuItem Header="Delete / Prune Selected Column" Click="BtnPrepPruneCol_Click"/>
+                <Separator/>
+                <MenuItem Header="_Drop Nulls / NaN" Click="BtnPrepDropNulls_Click"/>
+                <MenuItem Header="De_duplicate Rows" Click="BtnPrepDedupe_Click"/>
+                <MenuItem Header="_Trim Whitespace" Click="BtnPrepTrim_Click"/>
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Header="_Tabular / Prep Grid" Click="MenuViewTab_Click" Tag="0"/>
+                <MenuItem Header="_Visual / Rendered Preview" Click="MenuViewTab_Click" Tag="1"/>
+                <MenuItem Header="_Source Code / Text Mode" Click="MenuViewTab_Click" Tag="2"/>
+                <MenuItem Header="_Metadata Mode" Click="MenuViewTab_Click" Tag="3"/>
+                <MenuItem Header="_Hex Editor Mode" Click="MenuViewTab_Click" Tag="4"/>
+                <Separator/>
+                <MenuItem Header="Toggle Coordinate Grid" Click="MenuToggleCoords_Click"/>
+                <MenuItem Header="Toggle Values / Legends" Click="MenuToggleLabels_Click"/>
+                <Separator/>
+                <MenuItem Header="Zoom _In (Table / Visual)" Click="MenuZoomIn_Click"/>
+                <MenuItem Header="Zoom _Out (Table / Visual)" Click="MenuZoomOut_Click"/>
+                <MenuItem Header="_Reset Zoom / Pan" Click="MenuResetZoom_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Window">
+                <MenuItem Header="Toggle _Left Sidebar" Click="MenuToggleSidebar_Click"/>
+                <MenuItem Header="Toggle _Fullscreen" Click="MenuToggleFullscreen_Click"/>
+                <MenuItem Header="_Reset Layout" Click="MenuResetZoom_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Tools">
+                <MenuItem Header="Column _Statistics" Click="BtnPrepStats_Click"/>
+                <MenuItem Header="_Shuffle Rows" Click="BtnPrepShuffle_Click"/>
+                <MenuItem Header="Redact _PII (Email/URL/Phone)" Click="MenuRedactPii_Click"/>
+                <Separator/>
+                <MenuItem Header="_BPE Tokenization (Train &amp; Export)..." Click="MenuBpeTokenize_Click"/>
+                <MenuItem Header="_TF-IDF Vectorizer (View Matrix)" Click="MenuTfIdf_Click"/>
+                <MenuItem Header="Generate _Word Embeddings (.vec)..." Click="MenuWordEmbeddings_Click"/>
+                <Separator/>
+                <MenuItem Header="_K-Fold Cross-Validation Split (K=5)..." Click="MenuKFoldSplit_Click"/>
+                <MenuItem Header="_Merge Multiple Files..." Click="MenuMergeFiles_Click"/>
+                <Separator/>
+                <MenuItem Header="Reset Current Section" Click="BtnPrepReset_Click"/>
+                <MenuItem Header="Check for _Updates..." Click="MenuCheckUpdates_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Help">
+                <MenuItem Header="_Documentation (read.md)" Click="MenuHelpDocs_Click"/>
+                <MenuItem Header="_About Hyper Data" Click="MenuHelpAbout_Click"/>
+            </MenuItem>
+            <MenuItem x:Name="MenuSamples" Header="_Samples"/>
+        </Menu>
+
+        <!-- Compact Primary Action Bar -->
+        <Border Grid.Row="1" Background="#12161F" BorderBrush="#1E2533" BorderThickness="0,0,0,1" Padding="8,3">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Button Content="📂 Open" Click="BtnOpenFile_Click" Background="#2563EB" BorderBrush="#3B82F6" FontWeight="SemiBold" Padding="10,3"/>
+                    <Button Content="📁 Folder" Click="BtnOpenFolder_Click" Padding="9,3"/>
+                    <Border Width="1" Background="#252D3D" Margin="6,2"/>
+                    <Button x:Name="BtnSave" Content="💾 Save" Click="BtnSave_Click" IsEnabled="False" Background="#065F46" BorderBrush="#10B981" Padding="9,3"/>
+                    <Button x:Name="BtnSaveAs" Content="Save As" Click="BtnSaveAs_Click" IsEnabled="False" Padding="8,3"/>
+                    <Border Width="1" Background="#252D3D" Margin="6,2"/>
+                    <TextBlock Text="Row:" VerticalAlignment="Center" Margin="2,0,4,0" Foreground="#94A3B8" FontSize="11.5"/>
+                    <TextBox x:Name="TxtJumpRow" Width="70" Text="0" KeyDown="TxtJumpRow_KeyDown" VerticalAlignment="Center" Padding="4,2"/>
+                    <Button Content="Go" Click="BtnJumpRow_Click" Padding="8,3"/>
+                    <TextBlock Text="Page:" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="#94A3B8" FontSize="11.5"/>
+                    <ComboBox x:Name="CmbPageSize" Width="68" SelectedIndex="1" SelectionChanged="CmbPageSize_SelectionChanged" VerticalAlignment="Center" Padding="4,2">
+                        <ComboBoxItem Content="100"/>
+                        <ComboBoxItem Content="250"/>
+                        <ComboBoxItem Content="500"/>
+                        <ComboBoxItem Content="1000"/>
+                    </ComboBox>
+                    <Border Width="1" Background="#252D3D" Margin="6,2"/>
+                    <TextBlock Text="Split:" VerticalAlignment="Center" Margin="2,0,4,0" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="11.5"/>
+                    <ComboBox x:Name="CmbSplitView" Width="118" SelectedIndex="0" SelectionChanged="CmbSplitView_SelectionChanged" VerticalAlignment="Center" Padding="4,2">
+                        <ComboBoxItem Content="Off (Single)"/>
+                        <ComboBoxItem Content="Visual Render"/>
+                        <ComboBoxItem Content="Source / Text"/>
+                        <ComboBoxItem Content="Metadata"/>
+                        <ComboBoxItem Content="Hex Editor"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkHexMode" Content="Hex Overlay" Foreground="#94A3B8" VerticalAlignment="Center"
+                              Margin="6,0,10,0" FontSize="11.5" Checked="ChkHexMode_Changed" Unchecked="ChkHexMode_Changed"/>
+                    <Border Background="#0D1917" BorderBrush="#065F46" BorderThickness="1" CornerRadius="10" Padding="8,2">
+                        <TextBlock x:Name="TxtRamHud" Text="RAM: -- MB" Foreground="#34D399" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Split Workspace (Maximized Height) -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarCol" Width="265" MinWidth="0"/>
+                <ColumnDefinition Width="2"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Explorer Sidebar + File Info Card -->
+            <Border Grid.Column="0" Background="#0F131C" BorderBrush="#1E2533" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="120"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="120"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Relocated File Info Card -->
+                    <Border Grid.Row="0" Background="#141A26" BorderBrush="#252D3D" BorderThickness="0,0,0,1" Padding="10,8">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,4">
+                                <Border Background="#172554" BorderBrush="#1D4ED8" BorderThickness="1" CornerRadius="4" Padding="6,1" DockPanel.Dock="Left">
+                                    <TextBlock x:Name="TxtFormatBadge" Text="NO FILE" Foreground="#60A5FA" FontWeight="Bold" FontSize="10.5"/>
+                                </Border>
+                                <TextBlock x:Name="TxtDirtyIndicator" Text="" Foreground="#FBBF24" FontWeight="SemiBold" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock x:Name="TxtSummary" Text="Drop any file or pick from Samples." Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Text="EXPLORER / ENTRIES" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Padding="12,8,12,4"/>
+                    <ListBox x:Name="LstEntries" Grid.Row="2" Background="Transparent" Foreground="#F1F5F9" BorderThickness="0"
+                             SelectionChanged="LstEntries_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,2">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#F1F5F9" FontSize="12"/>
+                                    <TextBlock FontSize="10.5" Foreground="#94A3B8">
+                                        <Run Text="{Binding TypeInfo, Mode=OneWay}"/>
+                                        <Run Text=" "/>
+                                        <Run Text="{Binding ShapeText, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Border Grid.Row="3" BorderBrush="#1E2533" BorderThickness="0,1,0,0">
+                        <TextBlock Text="STRUCTURE &amp; METADATA" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" Padding="12,8,12,4"/>
+                    </Border>
+                    <TreeView x:Name="TreeStructure" Grid.Row="4" Background="Transparent" Foreground="#F1F5F9" BorderThickness="0" Padding="6,0">
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <TextBlock Text="{Binding Key}" Foreground="#38BDF8" FontWeight="SemiBold" Margin="0,0,6,0" FontSize="11.5"/>
+                                    <TextBlock Text="{Binding Value}" Foreground="#E2E8F0" Margin="0,0,6,0" FontSize="11.5"/>
+                                    <TextBlock Text="{Binding TypeName}" Foreground="#64748B" FontSize="10.5"/>
+                                </StackPanel>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="2" HorizontalAlignment="Stretch" Background="#1E2533"/>
+
+            <!-- Right Content Workspace (with Side-by-Side Split Comparison Support) -->
+            <Grid Grid.Column="2" Background="#0B0E14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Optional SQL / Vector Query Bar -->
+                <Border x:Name="QueryPanel" Grid.Row="0" Background="#12161F" BorderBrush="#1E2533" BorderThickness="0,0,0,1" Padding="8,4" Visibility="Collapsed">
+                    <DockPanel>
+                        <TextBlock x:Name="TxtQueryLabel" Text="SQL:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#38BDF8" FontWeight="Bold"/>
+                        <Button DockPanel.Dock="Right" Content="▶ Run" Click="BtnRunQuery_Click" Background="#065F46" BorderBrush="#10B981" FontWeight="SemiBold" Padding="10,3"/>
+                        <TextBox x:Name="TxtQueryInput" FontFamily="Consolas" Text="SELECT * FROM data LIMIT 50;" Padding="4,2"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Primary + Optional Side-by-Side Comparison Grid -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition x:Name="SplitSplitterCol" Width="0"/>
+                        <ColumnDefinition x:Name="SplitPaneCol" Width="0"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Multi-View Tab Workspace (Left / Primary) -->
+                    <TabControl x:Name="MainContentTabs" Grid.Column="0">
+                    <TabItem x:Name="TabTableView" Header="📊 Tabular / Prep Grid">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Sleek Grouped Dataset Prep Ribbon -->
+                            <Border Grid.Row="0" Background="#12161F" BorderBrush="#1E2533" BorderThickness="0,0,0,1" Padding="10,6">
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Col:" VerticalAlignment="Center" Foreground="#94A3B8" Margin="0,0,4,0" FontSize="11.5"/>
+                                    <ComboBox x:Name="CmbPrepColumn" Width="120" Margin="0,0,4,0"/>
+                                    <ComboBox x:Name="CmbFilterOp" Width="90" SelectedIndex="0" Margin="0,0,4,0">
+                                        <ComboBoxItem Content="Contains"/>
+                                        <ComboBoxItem Content="Equals"/>
+                                        <ComboBoxItem Content="NotEquals"/>
+                                        <ComboBoxItem Content="GreaterThan"/>
+                                        <ComboBoxItem Content="LessThan"/>
+                                        <ComboBoxItem Content="Regex"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="TxtFilterVal" Width="105" Margin="0,0,4,0" ToolTip="Filter value"/>
+                                    <Button Content="Filter" Click="BtnPrepFilter_Click"/>
+                                    <Button Content="Sort ▲" Click="BtnPrepSortAsc_Click"/>
+                                    <Button Content="Sort ▼" Click="BtnPrepSortDesc_Click"/>
+                                    <Button Content="Shuffle" Click="BtnPrepShuffle_Click"/>
+                                    <Border Width="1" Background="#252D3D" Margin="6,3"/>
+                                    <Button Content="Drop Nulls" Click="BtnPrepDropNulls_Click"/>
+                                    <Button Content="Dedupe" Click="BtnPrepDedupe_Click"/>
+                                    <Button Content="Trim" Click="BtnPrepTrim_Click"/>
+                                    <Button Content="Prune Col" Click="BtnPrepPruneCol_Click" Foreground="#FCA5A5"/>
+                                    <Border Width="1" Background="#252D3D" Margin="6,3"/>
+                                    <Button Content="+ Row" Click="BtnPrepAddRow_Click"/>
+                                    <Button Content="- Row" Click="BtnPrepDelRow_Click" Foreground="#FCA5A5"/>
+                                    <Button Content="+ Col" Click="BtnPrepAddCol_Click"/>
+                                    <Button Content="🔍+" Click="MenuZoomIn_Click" ToolTip="Table Zoom In"/>
+                                    <Button Content="🔍-" Click="MenuZoomOut_Click" ToolTip="Table Zoom Out"/>
+                                    <Border Width="1" Background="#252D3D" Margin="6,3"/>
+                                    <Button Content="Stats" Click="BtnPrepStats_Click" Background="#1E3A8A" BorderBrush="#3B82F6"/>
+                                    <Button Content="Export..." Click="BtnPrepExport_Click" Background="#065F46" BorderBrush="#10B981"/>
+                                    <Button Content="Split 80/10/10" Click="BtnPrepSplit_Click"/>
+                                    <Button Content="Reset" Click="BtnPrepReset_Click"/>
+                                </WrapPanel>
+                            </Border>
+
+                            <!-- Virtualized Sectioned DataGrid -->
+                            <DataGrid x:Name="GridData" Grid.Row="1"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserResizeColumns="True"
+                                      CanUserResizeRows="True"
+                                      RowHeaderWidth="40"
+                                      HeadersVisibility="All"
+                                      EnableRowVirtualization="True"
+                                      EnableColumnVirtualization="True"
+                                      VirtualizingPanel.IsVirtualizing="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      Background="#0B0E14"
+                                      Foreground="#E2E8F0"
+                                      RowBackground="#0D1117"
+                                      AlternatingRowBackground="#121722"
+                                      GridLinesVisibility="All"
+                                      HorizontalGridLinesBrush="#1C2230"
+                                      VerticalGridLinesBrush="#1C2230"
+                                      BorderThickness="0"
+                                      FontFamily="Consolas"
+                                      FontSize="12"
+                                      CellEditEnding="GridData_CellEditEnding">
+                                <DataGrid.ColumnHeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="#151B26"/>
+                                        <Setter Property="Foreground" Value="#7DD3FC"/>
+                                        <Setter Property="Padding" Value="10,7"/>
+                                        <Setter Property="BorderBrush" Value="#252D3D"/>
+                                        <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </DataGrid.ColumnHeaderStyle>
+                            </DataGrid>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem x:Name="TabVisualView" Header="🎨 Visual / Rendered Preview">
+                        <local:MultiVisualPreviewControl x:Name="VisualPreview" xmlns:local="clr-namespace:DataViewer.App"/>
+                    </TabItem>
+
+                    <TabItem x:Name="TabSourceView" Header="📝 Source Code / Text">
+                        <Grid Background="#0B0E14">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="#12161F" BorderBrush="#1E2533" BorderThickness="0,0,0,1" Padding="10,6">
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtSourceInfo" Text="Source / Plain Text View (first 512 KB)" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                                    <Button DockPanel.Dock="Right" Content="💾 Save Source Text" Click="BtnSaveSourceText_Click" Background="#2563EB" BorderBrush="#3B82F6"/>
+                                </DockPanel>
+                            </Border>
+                            <TextBox x:Name="TxtSourceEditor" Grid.Row="1" AcceptsReturn="True" AcceptsTab="True"
+                                     FontFamily="Consolas" FontSize="12.5" Background="#0B0E14" Foreground="#E2E8F0"
+                                     TextChanged="TxtSourceEditor_TextChanged"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" BorderThickness="0" Padding="12"/>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem x:Name="TabMetadataView" Header="🌳 Metadata">
+                        <TreeView x:Name="TreeMetadataMain" Background="#0B0E14" Foreground="#F1F5F9" BorderThickness="0" Padding="12">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Text="{Binding Key}" Foreground="#38BDF8" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Value}" Foreground="#E2E8F0" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding TypeName}" Foreground="#64748B" FontSize="11"/>
+                                    </StackPanel>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </TabItem>
+
+                    <TabItem x:Name="TabHexView" Header="🔢 Hex Editor">
+                        <DataGrid x:Name="GridHex" AutoGenerateColumns="False" IsReadOnly="False"
+                                  CellEditEnding="GridHex_CellEditEnding"
+                                  EnableRowVirtualization="True" Background="#0B0E14" Foreground="#93C5FD"
+                                  RowBackground="#0B0E14" AlternatingRowBackground="#101520"
+                                  BorderThickness="0" FontFamily="Consolas" FontSize="12"
+                                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1A202C">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Offset" Binding="{Binding [C0]}" Width="120" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Hex (16 Bytes - Editable)" Binding="{Binding [C1]}" Width="420"/>
+                                <DataGridTextColumn Header="ASCII" Binding="{Binding [C2]}" Width="190" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </TabItem>
+
+                    <TabItem x:Name="TabQuantumView" Header="⚛ Quantum Circuit &amp; .kmx" Visibility="Collapsed">
+                        <local:QuantumCircuitView x:Name="QuantumView" xmlns:local="clr-namespace:DataViewer.App"/>
+                    </TabItem>
+                </TabControl>
+
+                    <GridSplitter Grid.Column="1" Width="3" HorizontalAlignment="Stretch" Background="#252D3D"/>
+
+                    <!-- Side-by-Side Comparison Pane (Right) -->
+                    <Border x:Name="SplitRightBorder" Grid.Column="2" Background="#0B0E14" BorderBrush="#252D3D" BorderThickness="1,0,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="#141A26" BorderBrush="#252D3D" BorderThickness="0,0,0,1" Padding="8,4">
+                                <TextBlock x:Name="TxtSplitTitle" Text="Comparison View" Foreground="#38BDF8" FontWeight="SemiBold" FontSize="11.5"/>
+                            </Border>
+                            <local:MultiVisualPreviewControl x:Name="SplitVisualPreview" Grid.Row="1" Visibility="Collapsed" xmlns:local="clr-namespace:DataViewer.App"/>
+                            <TextBox x:Name="SplitSourceBox" Grid.Row="1" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True"
+                                     FontFamily="Consolas" FontSize="12" Background="#0B0E14" Foreground="#E2E8F0" BorderThickness="0"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="10"/>
+                            <TreeView x:Name="SplitMetadataTree" Grid.Row="1" Visibility="Collapsed" Background="#0B0E14" Foreground="#F1F5F9" BorderThickness="0" Padding="8">
+                                <TreeView.ItemTemplate>
+                                    <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                                            <TextBlock Text="{Binding Key}" Foreground="#38BDF8" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding Value}" Foreground="#E2E8F0" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding TypeName}" Foreground="#64748B" FontSize="11"/>
+                                        </StackPanel>
+                                    </HierarchicalDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                            <DataGrid x:Name="SplitHexGrid" Grid.Row="1" Visibility="Collapsed" AutoGenerateColumns="False" IsReadOnly="True"
+                                      EnableRowVirtualization="True" Background="#0B0E14" Foreground="#93C5FD" RowBackground="#0B0E14" AlternatingRowBackground="#101520"
+                                      BorderThickness="0" FontFamily="Consolas" FontSize="11.5" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1A202C">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Offset" Binding="{Binding [C0]}" Width="95"/>
+                                    <DataGridTextColumn Header="Hex" Binding="{Binding [C1]}" Width="340"/>
+                                    <DataGridTextColumn Header="ASCII" Binding="{Binding [C2]}" Width="140"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Section Paging Bar -->
+                <Border Grid.Row="2" Background="#12161F" BorderBrush="#1E2533" BorderThickness="0,1,0,0" Padding="10,5">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Button Content="|◀" Click="BtnFirstPage_Click" Padding="8,4" ToolTip="First Section"/>
+                            <Button Content="◀ Prev" Click="BtnPrevPage_Click" Padding="10,4"/>
+                            <Button Content="Next ▶" Click="BtnNextPage_Click" Padding="10,4"/>
+                            <Button Content="▶|" Click="BtnLastPage_Click" Padding="8,4" ToolTip="Last Section"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtPageInfo" Text="Section: --" VerticalAlignment="Center" Margin="14,0" Foreground="#94A3B8" FontFamily="Consolas" FontSize="12"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <StatusBar Grid.Row="3" Background="#090C11" Foreground="#64748B" Padding="8,2" BorderBrush="#1E2533" BorderThickness="0,1,0,0">
+            <StatusBarItem>
+                <TextBlock x:Name="TxtStatus" Text="Ready — Hyper Data" FontSize="11.5"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

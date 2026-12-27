@@ -1,0 +1,6 @@
+# Kickmix Circuit (.kmx)
+H q0
+CX q0 q1
+CCX q0 q1 q2
+MX q0
+

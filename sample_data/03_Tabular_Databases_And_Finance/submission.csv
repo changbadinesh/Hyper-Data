@@ -1,0 +1,4 @@
+id,prompt_id,model,score,label
+1,p_01,gemini,0.98,positive
+2,p_02,llama,0.91,neutral
+3,p_03,qwen,0.95,positive

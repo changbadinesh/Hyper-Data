@@ -1,0 +1,6 @@
+model:
+  name: llama-3-8b
+  hidden_size: 4096
+training:
+  lr: 3e-4
+  epochs: 3
