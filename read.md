@@ -94,3 +94,8 @@ dotnet run --project "tools\SampleGenerator\SampleGenerator.csproj" --configurat
 - `tests/DataViewer.Core.Tests/` — xUnit test suite covering format round-trips, CRC32C, SIMD search, DuckDB Parquet/CSV, KMB/KMX quantum circuits, and Dataset Prep operations.
 - `tools/SampleGenerator/` — Generates sample files for all supported formats in `sample_data/`.
 - `sample_data/` — Ready-to-open test files organized into 8 domain folders.
+
+---
+
+## License
+This project is licensed under the **MIT License** — anyone is free to copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software. See [LICENSE](LICENSE) for details.
