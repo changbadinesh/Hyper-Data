@@ -1,6 +1,6 @@
 # HyperData Viewer & Editor — High-Speed AI Dataset Preparation & Multi-Domain Data Inspector
 
-**HyperData Viewer & Editor** is a native Windows PC desktop application (.NET 8 WPF + low-level memory-mapped C# + DuckDB C++ engine) built for **ultra-fast, section-wise loading, human-readable inspection, cleaning, pruning, sorting, filtering, editing, analytics, and multi-format export** of small to multi-gigabyte datasets without hanging your computer.
+**HyperData Viewer & Editor** is a native Windows PC desktop application (.NET 8 WPF + low-level memory-mapped C# + DuckDB C++ engine) built for mutiple type of datafile visualization **ultra-fast, human-readable inspection, cleaning, pruning, sorting, filtering, editing, analytics, and multi-format export** of small to multi-gigabyte datasets without hanging.
 
 ---
 
